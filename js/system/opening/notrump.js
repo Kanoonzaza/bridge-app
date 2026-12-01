@@ -193,12 +193,21 @@ function staymanFollowTable(reply) {
   return callTable(rows);
 }
 
+// After a super-accept (17, 4 trumps): game needs 6 HCP with a flat 5-card suit. A singleton or void is worth
+// 2 more, each extra trump 1 (double-dummy study: 4M beats stopping in 3M from there on, at both vulnerabilities).
+export function superAcceptReply(e, M) {
+  const short = ['S', 'H', 'D', 'C'].some((x) => x !== M && e.len[x] <= 1);
+  const worth = e.hcp + (short ? 2 : 0) + Math.max(0, e.len[M] - 5);
+  const why = [`${e.hcp} HCP`, `${e.len[M]} ${NAME[M]}`, ...(short ? ['a singleton or void'] : [])];
+  return worth >= 6 ? R(`4${M}`, [...why, 'opener super-accepted: game']) : R('P', [...why, 'too weak for game even opposite a maximum']);
+}
+
 export function afterTransfer(e, M, completion, min, sys = null) {
   const h = e.hcp;
   const need = 25 - min;
   const lv = Number(completion[0]);
   const L = e.len[M];
-  if (min === 15 && lv === 3) return h >= 4 ? R(`4${M}`, ['opener super-accepted: game']) : R('P', [`${h} HCP: pass`]);
+  if (min === 15 && lv === 3) return superAcceptReply(e, M);
   if (lv === 3) {
     if (h < need) return R('P', [`${h} HCP: no game`]);
     if (L >= 6) return R(`4${M}`, [`${L} ${NAME[M]}`, 'game']);
@@ -216,7 +225,10 @@ export function afterTransfer(e, M, completion, min, sys = null) {
 
 function transferFollowTable(M, completion, superAccepted) {
   const lv = Number(completion[0]);
-  if (superAccepted) return callTable([['P', 'No game.', {}], [`4${M}`, 'Game.', {}]]);
+  if (superAccepted) return callTable([
+    ['P', 'No game: a flat 0–5, 0–3 with a singleton or void, or 0–4 with 6 trumps.', {}],
+    [`4${M}`, 'Game: a flat 6+, 4+ with a singleton or void, or 5+ with 6 trumps.', {}],
+  ]);
   const rows = [
     ['P', 'Weak: to play.', {}],
     ['3N', `Exactly 5 ${NAME[M]}, game values: choose 3NT or 4${SYMBOL[M]}.`, { len: { [M]: [5, 5] } }],
