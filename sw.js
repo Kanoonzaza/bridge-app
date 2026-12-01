@@ -1,4 +1,4 @@
-const CACHE = 'bc-0d360335';
+const CACHE = 'bc-a5ec2185';
 const FILES = [
   './',
   'index.html',
