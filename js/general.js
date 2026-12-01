@@ -33,6 +33,8 @@ export function describeCall(auction, i, rows, sys = null) {
   const pard = partnerOf(me);
   const side = sideOf(me);
   const prior = rows.slice(0, i);
+  // A notrump bid (1NT/2NT opening, a notrump rebid) showed a balanced hand: no long suit to show later.
+  const iWasBalanced = prior.some((r) => r.seat === me && (r.shows?.balanced || /\bbalanced\b/i.test(r.meaning ?? '')));
   const ours = prior.filter((r) => sideOf(r.seat) === side);
   const theirs = prior.filter((r) => sideOf(r.seat) !== side);
   // Their suits need 4+ cards; ours count from 3 (an opening 1♣ or a 3-card raise still names the suit).
@@ -170,6 +172,9 @@ export function describeCall(auction, i, rows, sys = null) {
   if (agreed && L >= 4 && !GAME(call)) return general(`Control bid: a slam try in ${SYMBOL[agreed]}, with first- or second-round control of ${SYMBOL[s]}.`, 'control-bids-cue-bids');
   if (agreed) return general(`Game try in ${SYMBOL[agreed]}: values in ${SYMBOL[s]} (also tells partner what to lead if they buy the contract).`, 'competing-at-the-3-level');
   if (L >= 6) return general(`To play: slam in ${SYMBOL[s]}.`, 'rkcb-1430-and-slam-tools-tier-1', { len: { [s]: [6, 13] } });
+  if (iWasBalanced && (jump || GAME(call))) {
+    return general(`Not one of our agreements: my notrump bid showed a balanced hand, so this is not a long suit. Best reading: 4–5 ${SYMBOL[s]} and extra values. Agree its meaning with partner.`, '1nt-opening-and-responses-tier-0', { len: { [s]: [4, 5] } });
+  }
   if (GAME(call)) return general(`To play: a long ${SYMBOL[s]} suit.`, 'which-game', { len: { [s]: [6, 13] } });
   if (jump) return general(`Jump in a new suit: a long ${SYMBOL[s]} suit (6+).`, competitive ? where : 'which-game', { len: { [s]: [6, 13] } });
   const iOpened = opened && opened.seat === me;
